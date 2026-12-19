@@ -18,7 +18,7 @@ référence `cryptography` (OpenSSL).
 Il faut Python 3.10 ou plus récent.
 
 ```bash
-git clone https://github.com/hamza-adr540/blockchain-ecdsa-eddsa.git && cd blockchain-ecdsa-eddsa
+git clone https://github.com/adr-zero1/blockchain-ecdsa-eddsa.git && cd blockchain-ecdsa-eddsa
 python3 -m venv .venv
 source .venv/bin/activate          # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
