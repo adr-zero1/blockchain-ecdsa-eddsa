@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Fichiers locaux non publies
+support_de_projet
+bench/results.csv

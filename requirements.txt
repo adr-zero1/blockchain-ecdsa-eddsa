@@ -1,0 +1,5 @@
+# Bibliotheque de reference (comparaison et benchmarks uniquement ;
+# la couche crypto du projet n'utilise que hashlib/hmac/secrets).
+# deterministic_signing (ECDSA RFC 6979) necessite une version recente.
+cryptography>=44.0
+pytest>=8.0
