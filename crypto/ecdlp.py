@@ -17,7 +17,6 @@ def _small(bits, p, a, b, G, n, h=1):
     return WeierstrassCurve(f"petite-{bits}", p, a, b, G, n, h)
 
 
-# Petites courbes y^2 = x^3 + a*x + b d'ordre premier n (cofacteur 1)
 SMALL_CURVES = {
     16: _small(16, 0x84ef, 0x2c44, 0xb11, (0x2b88, 0x62f1), 0x856d),
     20: _small(20, 0xe5b67, 0x64e0e, 0x411e2, (0xeef, 0xce310), 0xe5fbd),
@@ -27,7 +26,6 @@ SMALL_CURVES = {
     36: _small(36, 0xaa56e3d7b, 0x512ae74b3, 0x37b1ca584, (0x2c718046, 0x1ea5f885d), 0xaa569156f),
 }
 
-# Courbe de 32 bits dont l'ordre n'est PAS premier : n = 7*13*29*41*47*89, cofacteur 8
 SMOOTH_CURVE = WeierstrassCurve(
     "lisse-32", 0xd7d0a45f, 0x3d5f19fd, 0x406258cc,
     (0xbc9db37c, 0x52bf2025), 0x1afa12c1, 8)
@@ -104,8 +102,8 @@ def pollard_rho(curve: WeierstrassCurve, G, Q, n: int, rng=None, max_restarts: i
     for _ in range(max_restarts):
         a0, b0 = rng.randrange(n), rng.randrange(n)
         X0 = curve.add(curve.mul(a0, G), curve.mul(b0, Q))
-        X1, a1, b1 = X0, a0, b0          # tortue
-        X2, a2, b2 = X0, a0, b0          # lievre
+        X1, a1, b1 = X0, a0, b0
+        X2, a2, b2 = X0, a0, b0
         while True:
             X1, a1, b1 = step(X1, a1, b1)
             X2, a2, b2 = step(*step(X2, a2, b2))
@@ -113,7 +111,7 @@ def pollard_rho(curve: WeierstrassCurve, G, Q, n: int, rng=None, max_restarts: i
             if X1 == X2:
                 break
         if (b1 - b2) % n == 0:
-            continue                     # collision inutile : on recommence ailleurs
+            continue
         d = (a2 - a1) * inv_mod(b1 - b2, n) % n
         if curve.mul(d, G) == Q:
             return d, total
@@ -142,11 +140,10 @@ def pohlig_hellman(curve: WeierstrassCurve, G, Q, n: int):
     for q, e in factor(n).items():
         qe = q ** e
         cof = n // qe
-        Gi, Qi = curve.mul(cof, G), curve.mul(cof, Q)        # point d'ordre q^e
-        gamma = curve.mul(q ** (e - 1), Gi)                   # point d'ordre q
+        Gi, Qi = curve.mul(cof, G), curve.mul(cof, Q)
+        gamma = curve.mul(q ** (e - 1), Gi)
         di = 0
         for k in range(e):
-            # chiffre k de di en base q
             h = curve.mul(q ** (e - 1 - k), curve.add(Qi, curve.neg(curve.mul(di, Gi))))
             dk, o, _ = bsgs(curve, gamma, h, q)
             ops += o

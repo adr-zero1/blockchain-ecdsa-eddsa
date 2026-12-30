@@ -51,7 +51,6 @@ def sqrt_mod_5mod8(a: int, p: int) -> int:
     if (x * x - a) % p == 0:
         return x
     if (x * x + a) % p == 0:
-        # x^2 = -a : on multiplie par la racine de -1
         sqrt_m1 = pow(2, (p - 1) // 4, p)
         return (x * sqrt_m1) % p
     raise ValueError("pas de racine carree modulo p")
@@ -64,12 +63,10 @@ def tonelli_shanks(a: int, p: int) -> int:
         return 0
     if legendre(a, p) != 1:
         raise ValueError("pas de racine carree modulo p")
-    # p - 1 = q * 2^s avec q impair
     q, s = p - 1, 0
     while q % 2 == 0:
         q //= 2
         s += 1
-    # z : un non-residu quadratique
     z = 2
     while legendre(z, p) != -1:
         z += 1

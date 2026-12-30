@@ -50,13 +50,13 @@ def run(verbose: bool = True) -> dict:
     msgs = [b"Bob paie 10 a Carol", b"Bob paie 15 a Carol", b"Bob paie 20 a Dave"]
 
     out.section("Partie 1 : Bob signe 3 messages differents avec Ed25519 (RFC 8032)")
-    sigs = [eddsa.sign(sk, m, pk) for m in msgs]
+    sigs = [eddsa.sign(sk, m) for m in msgs]
     for m, sg in zip(msgs, sigs):
         out.say(f"R = {sg[:32].hex()[:16]}...   ({m.decode()})")
     result["distinct_R"] = len({sg[:32] for sg in sigs}) == len(sigs)
     out.ok("tous les R sont differents : r = H(prefix || M) change avec le message")
 
-    result["same_msg_same_sig"] = eddsa.sign(sk, msgs[0], pk) == sigs[0]
+    result["same_msg_same_sig"] = eddsa.sign(sk, msgs[0]) == sigs[0]
     out.ok("le meme message donne la meme signature : rien de nouveau n'est revele")
     rec = recover_scalar_from_reused_r(pk, msgs[0], sigs[0], msgs[1], sigs[1])
     result["attack_fails_on_rfc"] = rec is None
@@ -69,7 +69,6 @@ def run(verbose: bool = True) -> dict:
     bad2 = sign_with_scalar(s, pk, msgs[1], r_fixed)
     out.say(f"R1 = {bad1[:32].hex()[:16]}...   R2 = {bad2[:32].hex()[:16]}...  (identiques)")
     s_rec = recover_scalar_from_reused_r(pk, msgs[0], bad1, msgs[1], bad2)
-    # s (clampe) est plus grand que L : on retrouve s mod L, ce qui suffit pour signer
     result["broken_impl_recovered"] = s_rec == s % L
     out.bad(f"s = (S1 - S2)/(k1 - k2) mod L = {hx(s_rec)}  -> scalaire secret retrouve")
 

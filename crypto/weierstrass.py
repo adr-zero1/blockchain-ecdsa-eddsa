@@ -5,7 +5,6 @@ from typing import Optional
 
 from .field import inv_mod
 
-# Point affine (x, y), ou None pour le point a l'infini O
 Point = Optional[tuple[int, int]]
 INFINITY: Point = None
 
@@ -16,9 +15,9 @@ class WeierstrassCurve:
     p: int
     a: int
     b: int
-    G: tuple[int, int]   # point de base
-    n: int               # ordre de G
-    h: int               # cofacteur
+    G: tuple[int, int]
+    n: int
+    h: int
 
     def is_on_curve(self, P: Point) -> bool:
         """Verifie y^2 = x^3 + a*x + b mod p."""
@@ -47,8 +46,8 @@ class WeierstrassCurve:
         p = self.p
         if x1 == x2:
             if (y1 + y2) % p == 0:
-                return None          # P + (-P) = O
-            return self.double(P)    # P = Q
+                return None
+            return self.double(P)
         lam = ((y2 - y1) * inv_mod(x2 - x1, p)) % p
         x3 = (lam * lam - x1 - x2) % p
         y3 = (lam * (x1 - x3) - y1) % p
@@ -90,7 +89,6 @@ class WeierstrassCurve:
         return R0
 
 
-# secp256k1 : y^2 = x^3 + 7, p = 2^256 - 2^32 - 977
 SECP256K1 = WeierstrassCurve(
     name="secp256k1",
     p=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F,
@@ -104,7 +102,6 @@ SECP256K1 = WeierstrassCurve(
     h=1,
 )
 
-# NIST P-256 : utilisee pour tester avec les vecteurs de la RFC 6979
 _P256_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
 P256 = WeierstrassCurve(
     name="P-256",

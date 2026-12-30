@@ -7,7 +7,7 @@ Point = tuple[int, int]
 P = 2**255 - 19
 A = -1
 D = (-121665 * inv_mod(121666, P)) % P
-L = 2**252 + 27742317777372353535851937790883648493   # ordre du point de base
+L = 2**252 + 27742317777372353535851937790883648493
 COFACTOR = 8
 
 NEUTRAL: Point = (0, 1)
@@ -30,7 +30,6 @@ def _recover_x(y: int, sign: int) -> int:
     return x
 
 
-# Point de base : y = 4/5, x pair
 B: Point = (_recover_x(_BY, 0), _BY)
 
 

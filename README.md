@@ -29,7 +29,7 @@ pip install -r requirements.txt
 | Commande | Ce que ça fait |
 |---|---|
 | `python main.py` | Menu principal : choisir ce qu'on veut lancer |
-| `pytest -v` | Les tests unitaires RFC 6979 (ECDSA) et RFC 8032 (EdDSA) |
+| `pytest -v` | Les 63 tests : RFC 6979 (ECDSA), RFC 8032 (EdDSA) et blockchain |
 | `python attacks/nonce_reuse.py` | Récupération de la clé ECDSA (nonce réutilisé ou biaisé) puis vol des fonds |
 | `python attacks/eddsa_nonce.py` | Pourquoi EdDSA résiste aux défauts de nonce |
 | `python attacks/malleability.py` | Malléabilité (r, s) → (r, n − s) et règle low-s |
@@ -76,7 +76,7 @@ chain/                      blockchain
   blockchain.py             état des comptes, mempool, règles de consensus, validation complète
 attacks/                    démonstrations exécutables
 bench/benchmark.py          évaluation expérimentale
-tests/                      tests unitaires RFC 6979 et RFC 8032
+tests/                      tests unitaires RFC 6979, RFC 8032 et blockchain
 main.py                     menu principal
 ```
 
@@ -88,7 +88,11 @@ main.py                     menu principal
 - **Signature d'une transaction** : sur le JSON canonique (clés triées) de tous les
   champs sauf la signature. Le champ `scheme` est signé, donc on ne peut pas le modifier.
 - **txid** : SHA-256 de la transaction complète, signature incluse, comme Bitcoin avant
-  SegWit. C'est ce qui rend la malléabilité visible.
+  SegWit. C'est ce qui rend la malléabilité visible. La clé et la signature ne sont
+  acceptées que dans une seule écriture hexadécimale (minuscules, sans espace), sinon un
+  tiers pourrait changer le txid sans toucher à la signature.
+- **Mempool** : revérifié après chaque bloc. Une transaction dont le nonce est périmé ou
+  le solde insuffisant est retirée.
 - **Consensus** : chaînage par hash, preuve de travail, racine de Merkle, une seule
   coinbase, signatures valides, **low-s obligatoire** pour ECDSA, **S < L** pour EdDSA,
   nonces de compte, soldes.

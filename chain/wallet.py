@@ -16,9 +16,10 @@ class Wallet:
         self.name = name or scheme
         if scheme == ECDSA:
             self._d, Q = ecdsa.generate_keypair()
-            self._pub = ecdsa.encode_public_key(Q)            # 33 octets
+            self._pub = ecdsa.encode_public_key(Q)
         else:
-            self._sk, self._pub = eddsa.generate_keypair()    # 32 + 32 octets
+            self._key = eddsa.SigningKey(eddsa.generate_private_key())
+            self._pub = self._key.public_key
 
     @classmethod
     def from_private_key(cls, scheme: str, key, name: str = "") -> "Wallet":
@@ -29,8 +30,8 @@ class Wallet:
             w._d = key
             w._pub = ecdsa.encode_public_key(ecdsa.public_key(key))
         elif scheme == EDDSA:
-            w._sk = key
-            w._pub = eddsa.public_key(key)
+            w._key = eddsa.SigningKey(key)
+            w._pub = w._key.public_key
         else:
             raise ValueError(f"schema inconnu : {scheme}")
         return w
@@ -44,7 +45,7 @@ class Wallet:
         """Signature de 64 octets."""
         if self.scheme == ECDSA:
             return ecdsa.encode_signature(ecdsa.sign(self._d, data))
-        return eddsa.sign(self._sk, data, self._pub)
+        return self._key.sign(data)
 
     def create_transaction(self, recipient: str, amount: int, nonce: int,
                            timestamp: Optional[int] = None) -> Transaction:

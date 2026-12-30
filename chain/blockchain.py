@@ -26,13 +26,12 @@ class State:
         return self.nonces.get(address, 0)
 
 
-GENESIS_TIMESTAMP = 1_766_016_000      # date fixe : meme bloc genese pour tous
+GENESIS_TIMESTAMP = 1_766_016_000
 
 
 class Blockchain:
     def __init__(self, difficulty: int = 3, reward: int = 50,
                  enforce_low_s: bool = True, check_nonces: bool = True):
-        # enforce_low_s=False ou check_nonces=False : chaine vulnerable (demonstrations)
         self.difficulty = difficulty
         self.reward = reward
         self.enforce_low_s = enforce_low_s
@@ -50,8 +49,6 @@ class Blockchain:
     def tip(self) -> Block:
         return self.chain[-1]
 
-    # Transactions
-
     def check_transaction(self, tx: Transaction, state: State) -> None:
         """Schema, montant, signature, nonce de compte, solde."""
         if tx.scheme not in SCHEMES:
@@ -60,6 +57,10 @@ class Blockchain:
             raise ValidationError("montant invalide (entier strictement positif attendu)")
         if not tx.has_valid_signature(self.enforce_low_s):
             raise ValidationError(f"signature {tx.scheme} invalide")
+        self.check_account(tx, state)
+
+    def check_account(self, tx: Transaction, state: State) -> None:
+        """Regles qui dependent de l'etat : nonce de compte et solde."""
         if self.check_nonces and tx.nonce != state.nonce(tx.sender):
             raise ValidationError(
                 f"nonce de compte incorrect : recu {tx.nonce}, attendu {state.nonce(tx.sender)} "
@@ -89,8 +90,6 @@ class Blockchain:
         self.check_transaction(tx, self.pending_state())
         self.mempool.append(tx)
         return tx.txid
-
-    # Blocs
 
     def check_block(self, block: Block, prev: Block, state: State) -> State:
         """Verifie un bloc et retourne le nouvel etat."""
@@ -135,8 +134,22 @@ class Blockchain:
         """Valide le bloc puis l'ajoute a la chaine."""
         self.state = self.check_block(block, self.tip, self.state)
         self.chain.append(block)
-        included = {t.txid for t in block.transactions}
-        self.mempool = [t for t in self.mempool if t.txid not in included]
+        self._refresh_mempool()
+
+    def _refresh_mempool(self) -> None:
+        """Garde les transactions encore applicables (les signatures sont deja verifiees)."""
+        included = {t.txid for t in self.tip.transactions}
+        st, kept = self.state.copy(), []
+        for tx in self.mempool:
+            if tx.txid in included:
+                continue
+            try:
+                self.check_account(tx, st)
+            except ValidationError:
+                continue
+            self.apply_transaction(tx, st)
+            kept.append(tx)
+        self.mempool = kept
 
     def mine_pending(self, miner_address: str) -> Block:
         """Coinbase + mempool -> bloc mine et ajoute."""
@@ -160,8 +173,6 @@ class Blockchain:
             except ValidationError as e:
                 return False, str(e)
         return True, f"chaine valide ({len(self.chain)} blocs)"
-
-    # Consultation
 
     def balance(self, address: str) -> int:
         return self.state.balance(address)

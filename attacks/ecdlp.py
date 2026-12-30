@@ -44,7 +44,6 @@ def run(verbose: bool = True, max_bits: int = 32, brute_max_bits: int = 20, seed
     out.say("Toute la securite d'ECDSA et d'EdDSA repose sur ce probleme.")
     out.say("On l'attaque sur de petites courbes, puis on extrapole a 256 bits.")
 
-    # Partie 1 : les trois methodes sur une courbe de 20 bits
     c = SMALL_CURVES[20]
     d = rng.randrange(1, c.n)
     Q = c.mul(d, c.G)
@@ -64,7 +63,6 @@ def run(verbose: bool = True, max_bits: int = 32, brute_max_bits: int = 20, seed
     out.ok("les trois methodes retrouvent la meme cle d") if ok else out.bad("echec")
     out.say(f"racine(n) = {math.isqrt(c.n)} : BSGS et rho font ~racine(n) operations, la force brute ~n.")
 
-    # Partie 2 : evolution avec la taille de la courbe
     out.section("Partie 2 : quand la courbe grandit de 4 bits, racine(n) est multiplie par 4")
     rows = []
     rho_speed = None
@@ -91,13 +89,12 @@ def run(verbose: bool = True, max_bits: int = 32, brute_max_bits: int = 20, seed
                  "rho iter.", "rho attendu", "rho", "d trouve"], rows)
     out.say("rho attendu = racine(pi*n/2) : le nombre d'iterations mesure est proche de la theorie.")
 
-    # Partie 3 : extrapolation a secp256k1
     out.section("Partie 3 : et pour secp256k1 (n ~ 2^256) ?")
     iters = rho_expected_iterations(SECP256K1.n)
     out.say(f"Iterations necessaires : racine(pi*n/2) ~ 2^{math.log2(iters):.1f} ~ {iters:.2e}")
     out.say(f"Notre Python fait ~{rho_speed:,.0f} iterations/s sur une petite courbe.")
     years_ours = iters / rho_speed / (3600 * 24 * 365)
-    fast = 1e9 * 1e9                     # 1 milliard de machines a 1 milliard d'iterations/s
+    fast = 1e9 * 1e9
     years_fast = iters / fast / (3600 * 24 * 365)
     out.say(f"  avec notre code                           : {years_ours:.1e} ans")
     out.say(f"  avec 1 milliard de machines a 10^9 it./s  : {years_fast:.1e} ans")
@@ -106,7 +103,6 @@ def run(verbose: bool = True, max_bits: int = 32, brute_max_bits: int = 20, seed
     out.say("-> c'est le sens de \"128 bits de securite\" : environ 2^128 operations.")
     result["years_fast"] = years_fast
 
-    # Partie 4 : Pohlig-Hellman, pourquoi n doit etre premier
     out.section("Partie 4 : Pohlig-Hellman - pourquoi l'ordre n doit etre PREMIER")
     c = SMOOTH_CURVE
     d = rng.randrange(1, c.n)

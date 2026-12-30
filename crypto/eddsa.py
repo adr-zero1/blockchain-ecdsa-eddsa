@@ -48,15 +48,29 @@ def generate_keypair() -> tuple[bytes, bytes]:
     return sk, public_key(sk)
 
 
-def sign(sk: bytes, msg: bytes, pk: bytes | None = None) -> bytes:
-    """r = H(prefix || M), R = r*B, S = r + H(R || A || M) * s mod L. Retourne R || S."""
-    s, prefix = expand_secret(sk)
-    A_enc = pk if pk is not None else ed.encode_point(ed.mul(s, B))
-    r = sha512_mod_l(prefix + msg)
-    R_enc = ed.encode_point(ed.mul(r, B))
-    k = sha512_mod_l(R_enc + A_enc + msg)
-    S = (r + k * s) % L
-    return R_enc + S.to_bytes(32, "little")
+class SigningKey:
+    """Cle de signature : A est calculee une seule fois, a partir du secret, jamais fournie."""
+
+    def __init__(self, sk: bytes):
+        self._s, self._prefix = expand_secret(sk)
+        self._pk = ed.encode_point(ed.mul(self._s, B))
+
+    @property
+    def public_key(self) -> bytes:
+        return self._pk
+
+    def sign(self, msg: bytes) -> bytes:
+        """r = H(prefix || M), R = r*B, S = r + H(R || A || M) * s mod L. Retourne R || S."""
+        r = sha512_mod_l(self._prefix + msg)
+        R_enc = ed.encode_point(ed.mul(r, B))
+        k = sha512_mod_l(R_enc + self._pk + msg)
+        S = (r + k * self._s) % L
+        return R_enc + S.to_bytes(32, "little")
+
+
+def sign(sk: bytes, msg: bytes) -> bytes:
+    """Signature a partir de la cle secrete seule (recalcule A)."""
+    return SigningKey(sk).sign(msg)
 
 
 def verify(pk: bytes, msg: bytes, sig: bytes, cofactored: bool = True) -> bool:
@@ -70,7 +84,7 @@ def verify(pk: bytes, msg: bytes, sig: bytes, cofactored: bool = True) -> bool:
         return False
     S = int.from_bytes(sig[32:], "little")
     if S >= L:
-        return False   # sinon (R, S + L) serait aussi valide
+        return False
     k = sha512_mod_l(sig[:32] + pk + msg)
     left = ed.mul(S, B)
     right = ed.add(R, ed.mul(k, A))

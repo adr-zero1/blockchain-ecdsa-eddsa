@@ -12,8 +12,6 @@ HashFunc = Callable[..., "hashlib._Hash"]
 Signature = tuple[int, int]
 
 
-# Conversions de la RFC 6979 (section 2.3)
-
 def bits2int(b: bytes, qlen: int) -> int:
     """Entier big-endian limite aux qlen bits de poids fort."""
     x = int.from_bytes(b, "big")
@@ -71,8 +69,6 @@ def rfc6979_nonces(d: int, h1: bytes, curve: WeierstrassCurve,
         V = mac(K, V)
 
 
-# Cles
-
 def generate_private_key(curve: WeierstrassCurve = SECP256K1) -> int:
     """d au hasard dans [1, n-1]."""
     return secrets.randbelow(curve.n - 1) + 1
@@ -89,8 +85,6 @@ def generate_keypair(curve: WeierstrassCurve = SECP256K1) -> tuple[int, Point]:
     d = generate_private_key(curve)
     return d, public_key(d, curve)
 
-
-# Signature et verification
 
 def is_low_s(s: int, curve: WeierstrassCurve = SECP256K1) -> bool:
     return s <= curve.n // 2
@@ -151,8 +145,6 @@ def verify(Q: Point, msg: bytes, sig: Signature,
         return False
     return X[0] % n == r
 
-
-# Encodages : cle publique compressee (33 octets), signature r||s (64 octets)
 
 def encode_public_key(Q: Point, curve: WeierstrassCurve = SECP256K1) -> bytes:
     """0x02 si y pair, 0x03 si y impair, puis x."""

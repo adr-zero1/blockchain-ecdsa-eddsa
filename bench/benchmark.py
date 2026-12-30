@@ -17,15 +17,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import chain.transaction as txmod                                     # noqa: E402
-from chain import Blockchain, Wallet                                  # noqa: E402
-from chain.transaction import ECDSA, EDDSA                            # noqa: E402
-from crypto import ecdsa, eddsa                                       # noqa: E402
-from crypto import edwards as ed                                      # noqa: E402
-from crypto import reference as ref                                   # noqa: E402
-from crypto.weierstrass import SECP256K1                              # noqa: E402
+import chain.transaction as txmod
+from chain import Blockchain, Wallet
+from chain.transaction import ECDSA, EDDSA
+from crypto import ecdsa, eddsa
+from crypto import edwards as ed
+from crypto import reference as ref
+from crypto.weierstrass import SECP256K1
 
-ROWS: list[dict] = []          # lignes du CSV
+ROWS: list[dict] = []
 
 
 def record(category, scheme, impl, metric, value, unit):
@@ -53,8 +53,6 @@ def table(title: str, headers: list[str], rows: list[list]) -> None:
     print(f"+{line}+")
 
 
-# 1. Temps des primitives
-
 def bench_primitives(it_ours: int, it_lib: int) -> None:
     msgs = [b"transaction %d" % i for i in range(max(it_ours, it_lib) + 1)]
     results = {}
@@ -74,10 +72,11 @@ def bench_primitives(it_ours: int, it_lib: int) -> None:
         time_it(lambda i: ref.ecdsa_verify(pub, msgs[0], lsig), it_lib),
     )
     sk, pk = eddsa.generate_keypair()
-    esig = eddsa.sign(sk, msgs[0], pk)
+    key = eddsa.SigningKey(sk)
+    esig = key.sign(msgs[0])
     results[("EdDSA", "from scratch")] = (
         time_it(lambda i: eddsa.generate_keypair(), it_ours),
-        time_it(lambda i: eddsa.sign(sk, msgs[i], pk), it_ours),
+        time_it(lambda i: key.sign(msgs[i]), it_ours),
         time_it(lambda i: eddsa.verify(pk, msgs[0], esig), it_ours),
     )
     epriv, epub = ref.eddsa_generate_keypair()
@@ -106,8 +105,6 @@ def bench_primitives(it_ours: int, it_lib: int) -> None:
           ["Schema", "Generation", "Signature", "Verification"], rows)
 
 
-# 2. Tailles
-
 def bench_sizes() -> None:
     d, Q = ecdsa.generate_keypair()
     ec_pub_c = len(ecdsa.encode_public_key(Q))
@@ -118,7 +115,7 @@ def bench_sizes() -> None:
     from cryptography.hazmat.primitives.asymmetric import ec
     der = statistics.mean(len(priv.sign(b"m%d" % i, ec.ECDSA(hashes.SHA256()))) for i in range(200))
     sk, pk = eddsa.generate_keypair()
-    ed_sig = len(eddsa.sign(sk, b"m", pk))
+    ed_sig = len(eddsa.sign(sk, b"m"))
 
     rows = [
         ["ECDSA secp256k1", 32, f"{ec_pub_c} (compressee) / {ec_pub_u}", f"{ec_sig} (r||s) / ~{der:.1f} (DER)", "128 bits"],
@@ -132,8 +129,6 @@ def bench_sizes() -> None:
         record("taille", scheme, "-", "signature", sig_s, "octets")
     record("taille", "ECDSA", "cryptography", "signature_DER_moyenne", der, "octets")
 
-
-# 3. Debit de validation d'un bloc
 
 def _lib_verify_signature(scheme, public_key_hex, data, signature_hex, enforce_low_s=True):
     """Meme interface que chain.transaction.verify_signature, avec OpenSSL."""
@@ -188,8 +183,6 @@ def bench_block_validation(n_tx: int, repeats: int) -> None:
     table("3. Validation complete d'un bloc (meilleur de %d essais)" % repeats,
           ["Transactions", "Crypto", "Nb tx", "Temps (ms)", "Debit (tx/s)"], rows)
 
-
-# 4. Fuite temporelle de la multiplication scalaire
 
 def _scalar_with_weight(weight: int) -> int:
     """Scalaire de 256 bits avec exactement weight bits a 1."""

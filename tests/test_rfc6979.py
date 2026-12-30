@@ -9,10 +9,6 @@ from crypto.field import inv_mod, sqrt_mod, tonelli_shanks
 from crypto.weierstrass import P256, SECP256K1
 
 
-# ---------------------------------------------------------------------------
-# Corps fini
-# ---------------------------------------------------------------------------
-
 def test_inv_mod():
     p = SECP256K1.p
     for a in (1, 2, 12345, p - 1, 2**200 + 7):
@@ -24,39 +20,35 @@ def test_inv_mod():
 @pytest.mark.parametrize("p", [SECP256K1.p, P256.p, 2**255 - 19, 17, 41])
 def test_sqrt_mod(p):
     for a in (4, 9, 16, 2, 3, 5, 7, 11):
-        if pow(a, (p - 1) // 2, p) == 1:          # a est un carre
+        if pow(a, (p - 1) // 2, p) == 1:
             r = sqrt_mod(a, p)
             assert (r * r) % p == a % p
 
 
 def test_tonelli_shanks_p_1mod8():
-    p = 41                                       # 41 ≡ 1 (mod 8) : cas general
+    p = 41
     for a in range(1, p):
         if pow(a, (p - 1) // 2, p) == 1:
             r = tonelli_shanks(a, p)
             assert (r * r) % p == a
 
 
-# ---------------------------------------------------------------------------
-# Courbes
-# ---------------------------------------------------------------------------
-
 @pytest.mark.parametrize("curve", [SECP256K1, P256])
 def test_curve_parameters(curve):
     assert curve.is_on_curve(curve.G)
-    assert curve.mul(curve.n, curve.G) is None            # n*G = O
+    assert curve.mul(curve.n, curve.G) is None
     assert curve.mul(curve.n - 1, curve.G) == curve.neg(curve.G)
 
 
 def test_group_law_properties():
     c = SECP256K1
     P, Q, R = c.mul(3, c.G), c.mul(5, c.G), c.mul(7, c.G)
-    assert c.add(P, Q) == c.add(Q, P)                          # commutativite
-    assert c.add(c.add(P, Q), R) == c.add(P, c.add(Q, R))      # associativite
-    assert c.add(P, None) == P                                 # neutre
-    assert c.add(P, c.neg(P)) is None                          # oppose
+    assert c.add(P, Q) == c.add(Q, P)
+    assert c.add(c.add(P, Q), R) == c.add(P, c.add(Q, R))
+    assert c.add(P, None) == P
+    assert c.add(P, c.neg(P)) is None
     assert c.add(P, P) == c.double(P) == c.mul(6, c.G)
-    assert c.add(P, Q) == c.mul(8, c.G)                        # 3G + 5G = 8G
+    assert c.add(P, Q) == c.mul(8, c.G)
 
 
 def test_montgomery_ladder_matches_double_and_add():
@@ -65,16 +57,11 @@ def test_montgomery_ladder_matches_double_and_add():
         assert c.mul_ladder(k, c.G) == c.mul(k, c.G)
 
 
-# ---------------------------------------------------------------------------
-# RFC 6979, annexe A.2.5 - NIST P-256
-# ---------------------------------------------------------------------------
-
 P256_X = 0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721
 P256_UX = 0x60FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB6
 P256_UY = 0x7903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299
 
 RFC6979_P256 = [
-    # (hash, message, k, r, s)
     (hashlib.sha1, b"sample",
      0x882905F1227FD620FBF2ABF21244F0BA83D0DC3A9103DBBEE43A1FB858109DB4,
      0x61340C88C3AAEBEB4F6D667F672CA9759A6CCAA9FA8811313039EE4A35471D32,
@@ -125,22 +112,14 @@ def test_rfc6979_p256_public_key():
 @pytest.mark.parametrize("hashfunc,msg,k,r,s", RFC6979_P256,
                          ids=[f"{v[0]().name}-{v[1].decode()}" for v in RFC6979_P256])
 def test_rfc6979_p256_vectors(hashfunc, msg, k, r, s):
-    # 1) le nonce deterministe est exactement celui de la RFC
     h1 = hashfunc(msg).digest()
     assert next(ecdsa.rfc6979_nonces(P256_X, h1, P256, hashfunc)) == k
-    # 2) la signature (sans normalisation low-s, comme dans la RFC) est identique
     assert ecdsa.sign(P256_X, msg, P256, hashfunc, low_s=False) == (r, s)
-    # 3) elle se verifie avec la cle publique de la RFC
     assert ecdsa.verify((P256_UX, P256_UY), msg, (r, s), P256, hashfunc)
 
 
-# ---------------------------------------------------------------------------
-# secp256k1 / SHA-256
-# ---------------------------------------------------------------------------
-
 N = SECP256K1.n
 SECP256K1_VECTORS = [
-    # (d, message, k, r, s_brut)  - s_brut = avant normalisation low-s
     (1, b"Satoshi Nakamoto",
      0x8F8A276C19F4149656B280621E358CCE24F5F52542772691EE69063B74F15D15,
      0x934B1EA10A4B3C1757E2B0C017D0B6143CE3C9A7E6A4A49860D7A6AB210EE3D8,
@@ -173,9 +152,7 @@ def test_secp256k1_vectors(d, msg, k, r, s_raw):
     Q = ecdsa.public_key(d)
     h1 = hashlib.sha256(msg).digest()
     assert next(ecdsa.rfc6979_nonces(d, h1, SECP256K1)) == k
-    # sans low-s : signature brute
     assert ecdsa.sign(d, msg, low_s=False) == (r, s_raw)
-    # avec low-s (defaut, comme Bitcoin) : s = min(s, n - s)
     sig = ecdsa.sign(d, msg)
     assert sig == (r, min(s_raw, N - s_raw))
     assert ecdsa.is_low_s(sig[1])
@@ -188,10 +165,10 @@ def test_sign_verify_random_keys():
         msg = b"transaction de test"
         sig = ecdsa.sign(d, msg)
         assert ecdsa.verify(Q, msg, sig)
-        assert not ecdsa.verify(Q, b"transaction modifiee", sig)        # message modifie
-        assert not ecdsa.verify(Q, msg, (sig[0], (sig[1] + 1) % N))     # signature modifiee
+        assert not ecdsa.verify(Q, b"transaction modifiee", sig)
+        assert not ecdsa.verify(Q, msg, (sig[0], (sig[1] + 1) % N))
         _, Q2 = ecdsa.generate_keypair()
-        assert not ecdsa.verify(Q2, msg, sig)                           # mauvaise cle
+        assert not ecdsa.verify(Q2, msg, sig)
 
 
 def test_signature_is_deterministic():
@@ -205,9 +182,7 @@ def test_malleability_and_low_s():
     msg = b"payer 10 a Bob"
     r, s = ecdsa.sign(d, msg)
     mauled = (r, N - s)
-    # (r, n - s) est mathematiquement valide...
     assert ecdsa.verify(Q, msg, mauled)
-    # ...mais refusee des qu'on impose la forme canonique low-s
     assert not ecdsa.verify(Q, msg, mauled, require_low_s=True)
     assert ecdsa.normalize_s(mauled) == (r, s)
 
@@ -217,7 +192,7 @@ def test_verify_rejects_out_of_range():
     assert not ecdsa.verify(Q, b"m", (0, 1))
     assert not ecdsa.verify(Q, b"m", (1, N))
     assert not ecdsa.verify(None, b"m", (1, 1))
-    assert not ecdsa.verify((1, 1), b"m", ecdsa.sign(d, b"m"))    # point hors courbe
+    assert not ecdsa.verify((1, 1), b"m", ecdsa.sign(d, b"m"))
 
 
 def test_encodings_roundtrip():

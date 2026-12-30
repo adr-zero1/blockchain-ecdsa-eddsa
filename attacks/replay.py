@@ -28,7 +28,7 @@ def _scenario(check_nonces: bool, out: Printer, replays: int, difficulty: int) -
     accepted = 0
     for i in range(1, replays + 1):
         try:
-            bc.add_transaction(tx)              # Bob renvoie la meme transaction
+            bc.add_transaction(tx)
             bc.mine_pending(bob.address)
             accepted += 1
             out.bad(f"rejeu n.{i} ACCEPTE - solde d'Alice : {bc.balance(alice.address)}")

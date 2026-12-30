@@ -7,7 +7,6 @@ from crypto import edwards as ed
 from crypto.edwards import B, L, NEUTRAL, P
 
 RFC8032_VECTORS = [
-    # (nom, cle secrete, cle publique, message, signature) - en hexadecimal
     ("TEST 1",
      "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
      "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
@@ -29,23 +28,19 @@ RFC8032_VECTORS = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Courbe d'Edwards
-# ---------------------------------------------------------------------------
-
 def test_base_point():
     assert ed.is_on_curve(B)
-    assert B[1] == (4 * pow(5, -1, P)) % P          # y = 4/5
-    assert B[0] % 2 == 0                            # x " positif " (pair)
-    assert ed.mul(L, B) == NEUTRAL                  # L*B = O
+    assert B[1] == (4 * pow(5, -1, P)) % P
+    assert B[0] % 2 == 0
+    assert ed.mul(L, B) == NEUTRAL
 
 
 def test_unified_addition_law():
     P1, P2, P3 = ed.mul(3, B), ed.mul(5, B), ed.mul(7, B)
     assert ed.add(P1, P2) == ed.add(P2, P1)
     assert ed.add(ed.add(P1, P2), P3) == ed.add(P1, ed.add(P2, P3))
-    assert ed.add(P1, NEUTRAL) == P1                # le neutre (0, 1) est un point normal
-    assert ed.add(P1, ed.neg(P1)) == NEUTRAL        # aucun cas particulier a traiter
+    assert ed.add(P1, NEUTRAL) == P1
+    assert ed.add(P1, ed.neg(P1)) == NEUTRAL
     assert ed.add(P1, P1) == ed.double(P1) == ed.mul(6, B)
     assert ed.add(NEUTRAL, NEUTRAL) == NEUTRAL
 
@@ -65,8 +60,7 @@ def test_point_encoding_roundtrip():
 
 def test_decode_rejects_invalid():
     with pytest.raises(ValueError):
-        ed.decode_point(b"\x00" * 31)               # mauvaise taille
-    # y = 2 : x² = 3 / (4d + 1) n'est pas un carre -> pas de point
+        ed.decode_point(b"\x00" * 31)
     bad = (2).to_bytes(32, "little")
     with pytest.raises(ValueError):
         ed.decode_point(bad)
@@ -83,10 +77,6 @@ def test_small_order_subgroup():
     assert ed.mul(8, ed.add(B, T2)) == ed.mul(8, B)
 
 
-# ---------------------------------------------------------------------------
-# EdDSA - vecteurs RFC 8032 section 7.1
-# ---------------------------------------------------------------------------
-
 @pytest.mark.parametrize("name,sk,pk,msg,sig", RFC8032_VECTORS,
                          ids=[v[0] for v in RFC8032_VECTORS])
 def test_rfc8032_vectors(name, sk, pk, msg, sig):
@@ -99,8 +89,8 @@ def test_rfc8032_vectors(name, sk, pk, msg, sig):
 
 def test_clamping():
     s = eddsa.clamp(b"\xff" * 32)
-    assert s % 8 == 0                    # multiple du cofacteur
-    assert s >> 254 == 1                 # bit 254 = 1, bit 255 = 0
+    assert s % 8 == 0
+    assert s >> 254 == 1
     s = eddsa.clamp(b"\x00" * 32)
     assert s == 1 << 254
 
@@ -121,8 +111,8 @@ def test_sign_verify_and_rejections():
 def test_deterministic_nonce():
     sk, _ = eddsa.generate_keypair()
     s1, s2 = eddsa.sign(sk, b"m1"), eddsa.sign(sk, b"m2")
-    assert eddsa.sign(sk, b"m1") == s1             # meme message -> meme signature
-    assert s1[:32] != s2[:32]                      # messages differents -> R (donc r) differents
+    assert eddsa.sign(sk, b"m1") == s1
+    assert s1[:32] != s2[:32]
 
 
 def test_malleability_s_plus_l_rejected():

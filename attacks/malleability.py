@@ -39,7 +39,7 @@ def _scenario(enforce_low_s: bool, out: Printer, difficulty: int) -> dict:
 
     res = {"txid_changed": tx.txid != mauled.txid}
     try:
-        bc.add_transaction(mauled)              # la version modifiee arrive en premier
+        bc.add_transaction(mauled)
         res["mauled_accepted"] = True
         out.bad("le noeud ACCEPTE la version modifiee")
     except ValidationError as e:

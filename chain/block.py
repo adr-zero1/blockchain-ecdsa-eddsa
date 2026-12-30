@@ -13,7 +13,7 @@ class Block:
     index: int
     previous_hash: str
     transactions: list[Transaction]
-    difficulty: int      # nombre de zeros hexadecimaux exiges au debut du hash
+    difficulty: int
     timestamp: int = field(default_factory=lambda: int(time.time()))
     nonce: int = 0
     merkle_root: str = ""

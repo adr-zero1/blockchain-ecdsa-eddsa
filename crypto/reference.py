@@ -8,7 +8,6 @@ from cryptography.hazmat.primitives.asymmetric.utils import (
     encode_dss_signature,
 )
 
-# ECDSA secp256k1
 
 _CURVE = ec.SECP256K1()
 
@@ -46,8 +45,6 @@ def ecdsa_verify(pub, msg: bytes, sig) -> bool:
     except InvalidSignature:
         return False
 
-
-# Ed25519
 
 def eddsa_generate_keypair():
     priv = ed25519.Ed25519PrivateKey.generate()

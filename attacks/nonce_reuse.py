@@ -10,7 +10,7 @@ import secrets
 
 try:
     from ._util import Printer, hx
-except ImportError:                     # lance directement
+except ImportError:
     from _util import Printer, hx
 
 from chain import Blockchain, Wallet
@@ -29,7 +29,6 @@ def recover_key_from_reused_nonce(Q, z1: int, sig1, z2: int, sig2):
     if r1 != r2:
         return None
     r = r1
-    # low-s peut avoir change le signe de s2 : on essaie s2 et n - s2
     for s2_signed in (s2, N - s2):
         denom = (s1 - s2_signed) % N
         if denom == 0:

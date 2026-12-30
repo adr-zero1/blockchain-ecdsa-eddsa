@@ -18,6 +18,14 @@ def canonical_json(obj) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
 
 
+def is_canonical_hex(text: str) -> bool:
+    """Une seule ecriture acceptee : minuscules, sans espace (sinon le txid serait modifiable)."""
+    try:
+        return bytes.fromhex(text).hex() == text
+    except ValueError:
+        return False
+
+
 def verify_signature(scheme: str, public_key_hex: str, data: bytes,
                      signature_hex: str, enforce_low_s: bool = True) -> bool:
     """Verifie la signature avec l'algorithme indique par scheme."""
@@ -40,11 +48,11 @@ def verify_signature(scheme: str, public_key_hex: str, data: bytes,
 
 @dataclass
 class Transaction:
-    scheme: str       # "ecdsa", "eddsa" ou "coinbase"
-    sender: str       # cle publique de l'expediteur (hex)
-    recipient: str    # cle publique du destinataire (hex)
+    scheme: str
+    sender: str
+    recipient: str
     amount: int
-    nonce: int        # nonce de compte : 0, 1, 2... (anti-rejeu)
+    nonce: int
     timestamp: int
     signature: str = ""
 
@@ -79,6 +87,8 @@ class Transaction:
 
     def has_valid_signature(self, enforce_low_s: bool = True) -> bool:
         if self.scheme not in SCHEMES:
+            return False
+        if not (is_canonical_hex(self.sender) and is_canonical_hex(self.signature)):
             return False
         return verify_signature(self.scheme, self.sender, self.signing_bytes(),
                                 self.signature, enforce_low_s)
